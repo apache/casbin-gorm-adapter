@@ -23,13 +23,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/casbin/casbin/v3"
-	"github.com/casbin/casbin/v3/model"
-	"github.com/casbin/casbin/v3/persist"
-	"github.com/glebarez/sqlite"
+	"github.com/casbin/casbin/v2"
+	"github.com/casbin/casbin/v2/model"
+	"github.com/casbin/casbin/v2/persist"
 	"github.com/pkg/errors"
 	"gorm.io/driver/mysql"
 	"gorm.io/driver/postgres"
+	"gorm.io/driver/sqlite"
 	"gorm.io/driver/sqlserver"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -326,16 +326,17 @@ func openDBConnection(driverName, dataSourceName string) (*gorm.DB, error) {
 	config := &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Silent),
 	}
-	if driverName == "postgres" {
+	switch driverName {
+	case "postgres":
 		db, err = gorm.Open(postgres.Open(dataSourceName), config)
-	} else if driverName == "mysql" {
+	case "mysql":
 		db, err = gorm.Open(mysql.Open(dataSourceName), config)
-	} else if driverName == "sqlserver" {
+	case "sqlserver":
 		db, err = gorm.Open(sqlserver.Open(dataSourceName), config)
-	} else if driverName == "sqlite3" {
+	case "sqlite":
 		db, err = gorm.Open(sqlite.Open(dataSourceName), config)
-	} else {
-		return nil, errors.New("Database dialect '" + driverName + "' is not supported. Supported databases are postgres, mysql, sqlserver and sqlite3")
+	default:
+		return nil, errors.New("Database dialect '" + driverName + "' is not supported. Supported databases are postgres, mysql, sqlserver and sqlite")
 	}
 	if err != nil {
 		return nil, err
@@ -356,7 +357,7 @@ func (a *Adapter) createDatabase() error {
 				return nil
 			}
 		}
-	} else if a.driverName != "sqlite3" && a.driverName != "sqlserver" {
+	} else if a.driverName != "sqlite" && a.driverName != "sqlserver" {
 		err = db.Exec("CREATE DATABASE IF NOT EXISTS " + a.databaseName).Error
 	}
 	if err != nil {
@@ -378,13 +379,14 @@ func (a *Adapter) Open() error {
 		if err = a.createDatabase(); err != nil {
 			return err
 		}
-		if a.driverName == "postgres" {
+		switch a.driverName {
+		case "postgres":
 			db, err = openDBConnection(a.driverName, a.dataSourceName+" dbname="+a.databaseName)
-		} else if a.driverName == "sqlite3" {
+		case "sqlite":
 			db, err = openDBConnection(a.driverName, a.dataSourceName)
-		} else if a.driverName == "sqlserver" {
+		case "sqlserver":
 			db, err = openDBConnection(a.driverName, a.dataSourceName+"?database="+a.databaseName)
-		} else {
+		default:
 			db, err = openDBConnection(a.driverName, a.dataSourceName+a.databaseName)
 		}
 		if err != nil {
@@ -468,9 +470,7 @@ func (a *Adapter) dropTable() error {
 func (a *Adapter) truncateTable() error {
 	var sql string
 	switch a.db.Config.Name() {
-	case sqlite.DriverName:
-		sql = fmt.Sprintf("delete from %s", a.getFullTableName())
-	case "sqlite3":
+	case "sqlite":
 		sql = fmt.Sprintf("delete from %s", a.getFullTableName())
 	case "postgres":
 		sql = fmt.Sprintf("truncate table %s RESTART IDENTITY", a.getFullTableName())

@@ -24,9 +24,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/casbin/casbin/v3"
-	"github.com/casbin/casbin/v3/util"
-	"github.com/glebarez/sqlite"
+	"github.com/casbin/casbin/v2"
+	"github.com/casbin/casbin/v2/util"
+
 	_ "github.com/go-sql-driver/mysql"
 	_ "github.com/lib/pq"
 	"github.com/stretchr/testify/assert"
@@ -34,6 +34,7 @@ import (
 	"golang.org/x/sync/errgroup"
 	"gorm.io/driver/mysql"
 	"gorm.io/driver/postgres"
+	"gorm.io/driver/sqlite"
 	"gorm.io/driver/sqlserver"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -268,7 +269,7 @@ func initAdapterWithGormInstanceByPrefixAndName(t *testing.T, db *gorm.DB, prefi
 }
 
 func TestNilField(t *testing.T) {
-	a, err := NewAdapter("sqlite3", "test.db")
+	a, err := NewAdapter("sqlite", "test.db")
 	assert.Nil(t, err)
 	defer os.Remove("test.db")
 
@@ -542,7 +543,7 @@ func TestAdapters(t *testing.T) {
 	testAutoSave(t, a)
 	testSaveLoad(t, a)
 
-	a = initAdapter(t, "sqlite3", "casbin.db")
+	a = initAdapter(t, "sqlite", "casbin.db")
 	testAutoSave(t, a)
 	testSaveLoad(t, a)
 
@@ -667,7 +668,7 @@ func TestAdapters(t *testing.T) {
 	testUpdatePolicies(t, a)
 	testUpdateFilteredPolicies(t, a)
 
-	a = initAdapter(t, "sqlite3", "casbin.db")
+	a = initAdapter(t, "sqlite", "casbin.db")
 	testUpdatePolicy(t, a)
 	testUpdatePolicies(t, a)
 
